@@ -3,7 +3,7 @@ package id.ac.itera.laporkampus.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.ac.itera.laporkampus.data.Sumber
-import id.ac.itera.laporkampus.data.SumberDraf
+import id.ac.itera.laporkampus.data.PenyimpanDraf
 import id.ac.itera.laporkampus.data.pesanUntuk
 import id.ac.itera.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
@@ -23,7 +23,7 @@ fun FormLaporanUiState.keLaporan() = Laporan(0, judul.trim(), lokasi.trim(), nul
 @OptIn(FlowPreview::class)
 class FormLaporanViewModel(
     private val sumber: Sumber<Laporan>,
-    private val draf: SumberDraf
+    private val draf: PenyimpanDraf
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FormLaporanUiState())
     val uiState = _uiState.asStateFlow()

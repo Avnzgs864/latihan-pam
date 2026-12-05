@@ -1,5 +1,6 @@
 package id.ac.itera.laporkampus.ui
 
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun DaftarScreen(vm: DaftarViewModel, bukaDetail: (Int) -> Unit, bukaForm: () -> Unit) {
+fun DaftarScreen(bukaDetail: (Int) -> Unit, bukaForm: () -> Unit, vm: DaftarViewModel = koinViewModel()) {
     val state by vm.uiState.collectAsState()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (val s = state) {

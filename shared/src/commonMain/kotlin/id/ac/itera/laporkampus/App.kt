@@ -11,10 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -25,11 +23,16 @@ import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import androidx.savedstate.read
 import id.ac.itera.laporkampus.data.DriverFactory
-import id.ac.itera.laporkampus.data.LaporanApi
-import id.ac.itera.laporkampus.data.SumberDraf
-import id.ac.itera.laporkampus.data.SumberLaporanOffline
-import id.ac.itera.laporkampus.data.buatClient
-import id.ac.itera.laporkampus.db.LaporKampusDb
+import id.ac.itera.laporkampus.data.PenyimpanDraf
+import id.ac.itera.laporkampus.di.dataModule
+import id.ac.itera.laporkampus.di.uiModule
+import org.koin.compose.KoinApplication
+import org.koin.dsl.koinConfiguration
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.module.Module
+import org.koin.core.parameter.parametersOf
+import org.koin.dsl.module
 import id.ac.itera.laporkampus.platform.Pemberitahu
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
@@ -41,13 +44,11 @@ import id.ac.itera.laporkampus.nav.klikTab
 import id.ac.itera.laporkampus.ai.AsistenGemini
 import id.ac.itera.laporkampus.ai.AsistenLaporan
 import id.ac.itera.laporkampus.ai.AsistenPalsu
-import id.ac.itera.laporkampus.ui.AsistenViewModel
 import id.ac.itera.laporkampus.ui.DaftarScreen
 import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.DaftarViewModel
 import id.ac.itera.laporkampus.ui.DetailViewModel
 import id.ac.itera.laporkampus.ui.FormLaporanScreen
-import id.ac.itera.laporkampus.ui.FormLaporanViewModel
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.LayarProfil
 
@@ -56,17 +57,22 @@ private const val SEGARKAN = "segarkan"
 fun pilihAsisten(kunci: String): AsistenLaporan =
     if (kunci.isBlank()) AsistenPalsu() else AsistenGemini(kunci)
 
-@Composable
-fun App(driverFactory: DriverFactory, pemberitahu: Pemberitahu, kunciGemini: String = "") = MaterialTheme {
-    val db = remember { LaporKampusDb(driverFactory.createDriver()) }
-    val asisten = remember { pilihAsisten(kunciGemini) }
-    LaporKampusApp(db, pemberitahu, asisten)
+fun modulPlatform(driverFactory: DriverFactory, pemberitahu: Pemberitahu, kunciGemini: String = "") = module {
+    single { driverFactory }
+    single { pemberitahu }
+    single { pilihAsisten(kunciGemini) }
 }
 
 @Composable
-fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: AsistenLaporan = AsistenPalsu()) {
-    val sumber = remember { SumberLaporanOffline(db, LaporanApi(buatClient())) }
-    val draf = remember { SumberDraf(db.drafQueries) }
+fun App(modulPlatform: Module) = MaterialTheme {
+    KoinApplication(configuration = koinConfiguration { modules(dataModule, uiModule, modulPlatform) }) {
+        LaporKampusApp()
+    }
+}
+
+@Composable
+fun LaporKampusApp() {
+    val draf = koinInject<PenyimpanDraf>()
     val nav = rememberNavController()
     Scaffold(bottomBar = {
         NavigationBar {
@@ -83,7 +89,7 @@ fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: Asisten
     }) { padding ->
         NavHost(nav, startDestination = RuteBeranda, modifier = Modifier.padding(padding)) {
             composable<RuteBeranda> { entry ->
-                val vm = viewModel { DaftarViewModel(sumber) }
+                val vm = koinViewModel<DaftarViewModel>()
                 val segarkan by entry.savedStateHandle.getStateFlow(SEGARKAN, false).collectAsState()
                 LaunchedEffect(segarkan) {
                     if (segarkan) {
@@ -92,14 +98,14 @@ fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: Asisten
                     }
                 }
                 DaftarScreen(
-                    vm,
                     bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
-                    bukaForm = { nav.navigate(RuteForm) }
+                    bukaForm = { nav.navigate(RuteForm) },
+                    vm = vm
                 )
             }
             composable<RuteDetail> { entry ->
                 val id = entry.toRoute<RuteDetail>().id
-                val vm = viewModel { DetailViewModel(id, sumber, pemberitahu) }
+                val vm = koinViewModel<DetailViewModel> { parametersOf(id) }
                 val state by vm.uiState.collectAsState()
                 LayarDetail(
                     state,
@@ -109,9 +115,7 @@ fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: Asisten
                 )
             }
             composable<RuteForm> {
-                val vm = viewModel { FormLaporanViewModel(sumber, draf) }
                 FormLaporanScreen(
-                    vm,
                     selesai = {
                         nav.previousBackStackEntry?.savedStateHandle?.set(SEGARKAN, true)
                         nav.popBackStack()
@@ -121,7 +125,6 @@ fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: Asisten
             }
             composable<RuteAsisten> {
                 LayarAsisten(
-                    vm = viewModel { AsistenViewModel(asisten) },
                     pakaiSaran = { saran ->
                         draf.simpan(saran.judul, saran.lokasi, "${saran.deskripsi} (${saran.kategori}, prioritas ${saran.prioritas})")
                         nav.navigate(RuteForm)

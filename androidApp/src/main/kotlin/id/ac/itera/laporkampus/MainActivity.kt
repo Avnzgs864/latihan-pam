@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
 
         buatKanalStatus(applicationContext)
         setContent {
-            App(DriverFactory(applicationContext), PemberitahuAndroid(applicationContext), BuildConfig.GEMINI_API_KEY)
+            App(modulPlatform(DriverFactory(applicationContext), PemberitahuAndroid(applicationContext), BuildConfig.GEMINI_API_KEY))
         }
     }
 }
@@ -36,5 +36,5 @@ class MainActivity : ComponentActivity() {
 @Preview
 @Composable
 fun AppAndroidPreview() {
-    App(DriverFactory(LocalContext.current), PemberitahuAndroid(LocalContext.current))
+    App(modulPlatform(DriverFactory(LocalContext.current), PemberitahuAndroid(LocalContext.current)))
 }

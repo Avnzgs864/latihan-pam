@@ -22,12 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import id.ac.itera.laporkampus.platform.TombolFotoBukti
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun FormLaporanScreen(
-    vm: FormLaporanViewModel,
     selesai: () -> Unit = {},
-    kembali: () -> Unit = {}
+    kembali: () -> Unit = {},
+    vm: FormLaporanViewModel = koinViewModel()
 ) {
     val state by vm.uiState.collectAsState()
     LaunchedEffect(state.pesan) {
