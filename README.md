@@ -9,6 +9,23 @@ This is a Kotlin Multiplatform project targeting Android, Desktop (JVM).
     Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
     folder is the appropriate location.
 
+### Server API (minggu 6)
+
+Aplikasi mengambil data laporan dari mock server Ktor di modul [/server](./server).
+
+- Jalankan server: `./gradlew :server:run` (opsional `JEDA_MS=3000` untuk mensimulasikan jaringan lambat, `PORT` untuk ganti port)
+- Alamat API dari emulator Android: `http://10.0.2.2:8080/laporan`
+- Alamat API dari desktop: `http://localhost:8080/laporan` (bisa diganti lewat variabel `LAPORKAMPUS_URL`)
+- Di Android 17 ke atas aplikasi meminta izin perangkat sekitar (`ACCESS_LOCAL_NETWORK`) agar boleh menghubungi 10.0.2.2
+
+| Method | Path | Fungsi | Respons |
+|---|---|---|---|
+| GET | /laporan | ambil semua laporan | 200 |
+| GET | /laporan/{id} | ambil satu laporan | 200 atau 404 |
+| POST | /laporan | buat laporan baru | 201 atau 400 |
+| PUT | /laporan/{id} | ubah laporan | 200 atau 404 |
+| DELETE | /laporan/{id} | hapus laporan | 204 atau 404 |
+
 ### Running the apps
 
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:

@@ -1,6 +1,6 @@
 package id.ac.itera.laporkampus
 
-import androidx.compose.foundation.layout.padding
+import git commit -m "Tugas minggu 6: Ktor client, mock server, repository jaringan, dan tiga keadaan layar";androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -8,8 +8,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,6 +24,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import androidx.savedstate.read
+import id.ac.itera.laporkampus.data.LaporanApi
+import id.ac.itera.laporkampus.data.Sumber
+import id.ac.itera.laporkampus.data.SumberLaporanJaringan
+import id.ac.itera.laporkampus.data.buatClient
+import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
@@ -29,11 +36,15 @@ import id.ac.itera.laporkampus.nav.RuteForm
 import id.ac.itera.laporkampus.nav.RuteProfil
 import id.ac.itera.laporkampus.nav.TAB
 import id.ac.itera.laporkampus.nav.klikTab
+import id.ac.itera.laporkampus.ui.DaftarScreen
+import id.ac.itera.laporkampus.ui.DaftarViewModel
 import id.ac.itera.laporkampus.ui.DetailViewModel
 import id.ac.itera.laporkampus.ui.FormLaporanScreen
-import id.ac.itera.laporkampus.ui.LayarDaftar
+import id.ac.itera.laporkampus.ui.FormLaporanViewModel
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.LayarProfil
+
+private const val SEGARKAN = "segarkan"
 
 @Composable
 fun App() = MaterialTheme {
@@ -42,6 +53,7 @@ fun App() = MaterialTheme {
 
 @Composable
 fun LaporKampusApp() {
+    val sumber: Sumber<Laporan> = remember { SumberLaporanJaringan(LaporanApi(buatClient())) }
     val nav = rememberNavController()
     Scaffold(bottomBar = {
         NavigationBar {
@@ -57,21 +69,40 @@ fun LaporKampusApp() {
         }
     }) { padding ->
         NavHost(nav, startDestination = RuteBeranda, modifier = Modifier.padding(padding)) {
-            composable<RuteBeranda> {
-                LayarDaftar(
+            composable<RuteBeranda> { entry ->
+                val vm = viewModel { DaftarViewModel(sumber) }
+                val segarkan by entry.savedStateHandle.getStateFlow(SEGARKAN, false).collectAsState()
+                LaunchedEffect(segarkan) {
+                    if (segarkan) {
+                        vm.muat()
+                        entry.savedStateHandle[SEGARKAN] = false
+                    }
+                }
+                DaftarScreen(
+                    vm,
                     bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
                     bukaForm = { nav.navigate(RuteForm) }
                 )
             }
             composable<RuteDetail> { entry ->
                 val id = entry.toRoute<RuteDetail>().id
-                val vm = viewModel { DetailViewModel(id) }
+                val vm = viewModel { DetailViewModel(id, sumber) }
                 val state by vm.uiState.collectAsState()
-                LayarDetail(state, kembali = { nav.popBackStack() }, ubahStatus = vm::ubahStatus)
+                LayarDetail(
+                    state,
+                    kembali = { nav.popBackStack() },
+                    ubahStatus = vm::ubahStatus,
+                    cobaLagi = vm::muat
+                )
             }
             composable<RuteForm> {
+                val vm = viewModel { FormLaporanViewModel(sumber) }
                 FormLaporanScreen(
-                    selesai = { nav.popBackStack() },
+                    vm,
+                    selesai = {
+                        nav.previousBackStackEntry?.savedStateHandle?.set(SEGARKAN, true)
+                        nav.popBackStack()
+                    },
                     kembali = { nav.popBackStack() }
                 )
             }

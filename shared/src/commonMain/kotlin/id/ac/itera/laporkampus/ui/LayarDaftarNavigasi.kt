@@ -10,17 +10,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.ac.itera.laporkampus.data.PenyimpananLaporan
+import id.ac.itera.laporkampus.model.Laporan
 
 @Composable
-fun LayarDaftar(bukaDetail: (Int) -> Unit, bukaForm: () -> Unit) {
-    val daftar by PenyimpananLaporan.daftar.collectAsState()
+fun LayarDaftar(daftar: List<Laporan>, bukaDetail: (Int) -> Unit, bukaForm: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
@@ -32,7 +29,7 @@ fun LayarDaftar(bukaDetail: (Int) -> Unit, bukaForm: () -> Unit) {
         Column(Modifier.padding(padding)) {
             Text("LaporKampus", fontSize = 28.sp, modifier = Modifier.padding(start = 16.dp, top = 16.dp))
             Text(
-                "${daftar.size} laporan",
+                "${daftar.size} laporan dari server",
                 color = Color.Gray,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )

@@ -21,13 +21,15 @@ import id.ac.itera.laporkampus.model.label
 fun LayarDetail(
     state: DetailUiState,
     kembali: () -> Unit,
-    ubahStatus: (StatusLaporan) -> Unit = {}
+    ubahStatus: (StatusLaporan) -> Unit = {},
+    cobaLagi: () -> Unit = {}
 ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = kembali) { Text("Kembali") }
         when (state) {
             DetailUiState.Memuat -> CircularProgressIndicator()
             DetailUiState.TidakDitemukan -> Text("Laporan tidak ditemukan")
+            is DetailUiState.Gagal -> PesanGagal(state.pesan, cobaLagi)
             is DetailUiState.Ada -> {
                 Text("Laporan #${state.laporan.id}", color = Color.Gray)
                 Text(state.laporan.judul, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -42,6 +44,7 @@ fun LayarDetail(
                         Text("Selesaikan")
                     }
                 }
+                state.pesan?.let { Text(it, color = Color.Red) }
             }
         }
     }
