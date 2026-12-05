@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
 
         buatKanalStatus(applicationContext)
         setContent {
-            App(DriverFactory(applicationContext), PemberitahuAndroid(applicationContext))
+            App(DriverFactory(applicationContext), PemberitahuAndroid(applicationContext), BuildConfig.GEMINI_API_KEY)
         }
     }
 }

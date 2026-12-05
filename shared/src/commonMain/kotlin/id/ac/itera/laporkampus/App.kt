@@ -38,7 +38,12 @@ import id.ac.itera.laporkampus.nav.RuteForm
 import id.ac.itera.laporkampus.nav.RuteProfil
 import id.ac.itera.laporkampus.nav.TAB
 import id.ac.itera.laporkampus.nav.klikTab
+import id.ac.itera.laporkampus.ai.AsistenGemini
+import id.ac.itera.laporkampus.ai.AsistenLaporan
+import id.ac.itera.laporkampus.ai.AsistenPalsu
+import id.ac.itera.laporkampus.ui.AsistenViewModel
 import id.ac.itera.laporkampus.ui.DaftarScreen
+import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.DaftarViewModel
 import id.ac.itera.laporkampus.ui.DetailViewModel
 import id.ac.itera.laporkampus.ui.FormLaporanScreen
@@ -48,14 +53,18 @@ import id.ac.itera.laporkampus.ui.LayarProfil
 
 private const val SEGARKAN = "segarkan"
 
+fun pilihAsisten(kunci: String): AsistenLaporan =
+    if (kunci.isBlank()) AsistenPalsu() else AsistenGemini(kunci)
+
 @Composable
-fun App(driverFactory: DriverFactory, pemberitahu: Pemberitahu) = MaterialTheme {
+fun App(driverFactory: DriverFactory, pemberitahu: Pemberitahu, kunciGemini: String = "") = MaterialTheme {
     val db = remember { LaporKampusDb(driverFactory.createDriver()) }
-    LaporKampusApp(db, pemberitahu)
+    val asisten = remember { pilihAsisten(kunciGemini) }
+    LaporKampusApp(db, pemberitahu, asisten)
 }
 
 @Composable
-fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu) {
+fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu, asisten: AsistenLaporan = AsistenPalsu()) {
     val sumber = remember { SumberLaporanOffline(db, LaporanApi(buatClient())) }
     val draf = remember { SumberDraf(db.drafQueries) }
     val nav = rememberNavController()
@@ -111,7 +120,13 @@ fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu) {
                 )
             }
             composable<RuteAsisten> {
-                Text("Asisten AI, diisi di Modul 9", modifier = Modifier.padding(16.dp))
+                LayarAsisten(
+                    vm = viewModel { AsistenViewModel(asisten) },
+                    pakaiSaran = { saran ->
+                        draf.simpan(saran.judul, saran.lokasi, "${saran.deskripsi} (${saran.kategori}, prioritas ${saran.prioritas})")
+                        nav.navigate(RuteForm)
+                    }
+                )
             }
             composable<RuteProfil> {
                 LayarProfil(

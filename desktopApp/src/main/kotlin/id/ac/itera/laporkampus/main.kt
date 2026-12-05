@@ -10,6 +10,6 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "LaporKampus",
     ) {
-        App(DriverFactory(), PemberitahuDesktop())
+        App(DriverFactory(), PemberitahuDesktop(), System.getenv("GEMINI_API_KEY").orEmpty())
     }
 }
