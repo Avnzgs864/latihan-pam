@@ -1,6 +1,6 @@
 package id.ac.itera.laporkampus
 
-import git commit -m "Tugas minggu 6: Ktor client, mock server, repository jaringan, dan tiga keadaan layar";androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -24,11 +24,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import androidx.savedstate.read
+import id.ac.itera.laporkampus.data.DriverFactory
 import id.ac.itera.laporkampus.data.LaporanApi
-import id.ac.itera.laporkampus.data.Sumber
-import id.ac.itera.laporkampus.data.SumberLaporanJaringan
+import id.ac.itera.laporkampus.data.SumberDraf
+import id.ac.itera.laporkampus.data.SumberLaporanOffline
 import id.ac.itera.laporkampus.data.buatClient
-import id.ac.itera.laporkampus.model.Laporan
+import id.ac.itera.laporkampus.db.LaporKampusDb
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
@@ -47,13 +48,15 @@ import id.ac.itera.laporkampus.ui.LayarProfil
 private const val SEGARKAN = "segarkan"
 
 @Composable
-fun App() = MaterialTheme {
-    LaporKampusApp()
+fun App(driverFactory: DriverFactory) = MaterialTheme {
+    val db = remember { LaporKampusDb(driverFactory.createDriver()) }
+    LaporKampusApp(db)
 }
 
 @Composable
-fun LaporKampusApp() {
-    val sumber: Sumber<Laporan> = remember { SumberLaporanJaringan(LaporanApi(buatClient())) }
+fun LaporKampusApp(db: LaporKampusDb) {
+    val sumber = remember { SumberLaporanOffline(db, LaporanApi(buatClient())) }
+    val draf = remember { SumberDraf(db.drafQueries) }
     val nav = rememberNavController()
     Scaffold(bottomBar = {
         NavigationBar {
@@ -74,7 +77,7 @@ fun LaporKampusApp() {
                 val segarkan by entry.savedStateHandle.getStateFlow(SEGARKAN, false).collectAsState()
                 LaunchedEffect(segarkan) {
                     if (segarkan) {
-                        vm.muat()
+                        vm.segarkan()
                         entry.savedStateHandle[SEGARKAN] = false
                     }
                 }
@@ -96,7 +99,7 @@ fun LaporKampusApp() {
                 )
             }
             composable<RuteForm> {
-                val vm = viewModel { FormLaporanViewModel(sumber) }
+                val vm = viewModel { FormLaporanViewModel(sumber, draf) }
                 FormLaporanScreen(
                     vm,
                     selesai = {

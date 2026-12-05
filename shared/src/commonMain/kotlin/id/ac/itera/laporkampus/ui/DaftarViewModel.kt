@@ -2,31 +2,46 @@ package id.ac.itera.laporkampus.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import id.ac.itera.laporkampus.data.Sumber
+import id.ac.itera.laporkampus.data.SumberLaporanOffline
 import id.ac.itera.laporkampus.data.pesanUntuk
-import id.ac.itera.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class DaftarViewModel(private val sumber: Sumber<Laporan>) : ViewModel() {
-    private val _uiState = MutableStateFlow<DaftarUiState>(DaftarUiState.Memuat)
-    val uiState = _uiState.asStateFlow()
+const val PESAN_OFFLINE = "Offline. Menampilkan data terakhir."
 
-    init { muat() }
+class DaftarViewModel(private val sumber: SumberLaporanOffline) : ViewModel() {
+    private val galat = MutableStateFlow<String?>(null)
+    private val menyegarkan = MutableStateFlow(false)
 
-    fun muat() {
+    val uiState: StateFlow<DaftarUiState> =
+        combine(sumber.pantauSemua(), galat, menyegarkan) { laporan, pesan, segar ->
+            when {
+                laporan.isNotEmpty() -> DaftarUiState.Berhasil(laporan, pesan?.let { PESAN_OFFLINE })
+                segar -> DaftarUiState.Memuat
+                pesan != null -> DaftarUiState.Gagal(pesan)
+                else -> DaftarUiState.Kosong
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DaftarUiState.Memuat)
+
+    init { segarkan() }
+
+    fun segarkan() {
         viewModelScope.launch {
-            _uiState.value = DaftarUiState.Memuat
-            _uiState.value = try {
-                val semua = sumber.semua()
-                if (semua.isEmpty()) DaftarUiState.Kosong else DaftarUiState.Berhasil(semua)
+            menyegarkan.value = true
+            galat.value = try {
+                sumber.segarkan()
+                null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                DaftarUiState.Gagal(pesanUntuk(e))
+                pesanUntuk(e)
             }
+            menyegarkan.value = false
         }
     }
 }

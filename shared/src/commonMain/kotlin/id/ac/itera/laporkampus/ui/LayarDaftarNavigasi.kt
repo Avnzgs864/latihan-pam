@@ -29,7 +29,7 @@ fun LayarDaftar(daftar: List<Laporan>, bukaDetail: (Int) -> Unit, bukaForm: () -
         Column(Modifier.padding(padding)) {
             Text("LaporKampus", fontSize = 28.sp, modifier = Modifier.padding(start = 16.dp, top = 16.dp))
             Text(
-                "${daftar.size} laporan dari server",
+                "${daftar.size} laporan tersimpan di perangkat",
                 color = Color.Gray,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
