@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import id.ac.itera.laporkampus.data.DriverFactory
+import id.ac.itera.laporkampus.platform.PemberitahuAndroid
+import id.ac.itera.laporkampus.platform.buatKanalStatus
 
 private const val IZIN_JARINGAN_LOKAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -24,8 +26,9 @@ class MainActivity : ComponentActivity() {
             mintaIzin.launch(IZIN_JARINGAN_LOKAL)
         }
 
+        buatKanalStatus(applicationContext)
         setContent {
-            App(DriverFactory(applicationContext))
+            App(DriverFactory(applicationContext), PemberitahuAndroid(applicationContext))
         }
     }
 }
@@ -33,5 +36,5 @@ class MainActivity : ComponentActivity() {
 @Preview
 @Composable
 fun AppAndroidPreview() {
-    App(DriverFactory(LocalContext.current))
+    App(DriverFactory(LocalContext.current), PemberitahuAndroid(LocalContext.current))
 }

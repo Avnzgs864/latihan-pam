@@ -30,6 +30,7 @@ import id.ac.itera.laporkampus.data.SumberDraf
 import id.ac.itera.laporkampus.data.SumberLaporanOffline
 import id.ac.itera.laporkampus.data.buatClient
 import id.ac.itera.laporkampus.db.LaporKampusDb
+import id.ac.itera.laporkampus.platform.Pemberitahu
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
@@ -48,13 +49,13 @@ import id.ac.itera.laporkampus.ui.LayarProfil
 private const val SEGARKAN = "segarkan"
 
 @Composable
-fun App(driverFactory: DriverFactory) = MaterialTheme {
+fun App(driverFactory: DriverFactory, pemberitahu: Pemberitahu) = MaterialTheme {
     val db = remember { LaporKampusDb(driverFactory.createDriver()) }
-    LaporKampusApp(db)
+    LaporKampusApp(db, pemberitahu)
 }
 
 @Composable
-fun LaporKampusApp(db: LaporKampusDb) {
+fun LaporKampusApp(db: LaporKampusDb, pemberitahu: Pemberitahu) {
     val sumber = remember { SumberLaporanOffline(db, LaporanApi(buatClient())) }
     val draf = remember { SumberDraf(db.drafQueries) }
     val nav = rememberNavController()
@@ -89,7 +90,7 @@ fun LaporKampusApp(db: LaporKampusDb) {
             }
             composable<RuteDetail> { entry ->
                 val id = entry.toRoute<RuteDetail>().id
-                val vm = viewModel { DetailViewModel(id, sumber) }
+                val vm = viewModel { DetailViewModel(id, sumber, pemberitahu) }
                 val state by vm.uiState.collectAsState()
                 LayarDetail(
                     state,

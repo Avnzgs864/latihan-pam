@@ -7,11 +7,19 @@ import id.ac.itera.laporkampus.data.pesanUntuk
 import id.ac.itera.laporkampus.data.tidakDitemukan
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
+import id.ac.itera.laporkampus.platform.Pemberitahu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+fun namaStatus(s: StatusLaporan) = when (s) {
+    StatusLaporan.Baru -> "Baru"
+    is StatusLaporan.Diproses -> "Diproses"
+    is StatusLaporan.Selesai -> "Selesai"
+    is StatusLaporan.Ditolak -> "Ditolak"
+}
 
 sealed class DetailUiState {
     data object Memuat : DetailUiState()
@@ -20,7 +28,11 @@ sealed class DetailUiState {
     data class Gagal(val pesan: String) : DetailUiState()
 }
 
-class DetailViewModel(private val id: Int, private val sumber: Sumber<Laporan>) : ViewModel() {
+class DetailViewModel(
+    private val id: Int,
+    private val sumber: Sumber<Laporan>,
+    private val pemberitahu: Pemberitahu? = null
+) : ViewModel() {
     private val _uiState = MutableStateFlow<DetailUiState>(DetailUiState.Memuat)
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
@@ -43,7 +55,9 @@ class DetailViewModel(private val id: Int, private val sumber: Sumber<Laporan>) 
         val sekarang = _uiState.value as? DetailUiState.Ada ?: return
         viewModelScope.launch {
             _uiState.value = try {
-                DetailUiState.Ada(sumber.ubah(sekarang.laporan.copy(status = status)))
+                val baru = sumber.ubah(sekarang.laporan.copy(status = status))
+                pemberitahu?.tampilkan("Laporan #$id", "Status berubah menjadi ${namaStatus(baru.status)}")
+                DetailUiState.Ada(baru)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
